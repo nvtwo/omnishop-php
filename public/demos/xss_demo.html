@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flaw 1 Demo — DOM XSS · OmniShop</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="container page-main">
+  <h1>Flaw 1: DOM-Based XSS — Proof of Concept</h1>
+  <div class="lab-banner">Harmless local demonstration. The payload below only calls <code>alert()</code> — no cookies are exfiltrated and no external network request is made.</div>
+
+  <h2>Vulnerable page</h2>
+  <p><code>public/product.php</code> + <code>public/js/product.js</code>. The script reads
+  <code>location.hash</code> and writes it into <code>#commentPreview</code> using
+  <code>innerHTML</code> with no sanitization.</p>
+
+  <h2>Steps</h2>
+  <ol>
+    <li>Log in as any customer (or stay logged out — the page does not require login).</li>
+    <li>Open any product page, e.g. <code>/product.php?id=1</code>.</li>
+    <li>Append the payload below to the URL as a fragment and press Enter:</li>
+  </ol>
+
+  <p><code>#comment=&lt;img src=x onerror=alert(document.cookie)&gt;</code></p>
+
+  <p>Click to try it directly:</p>
+  <p><a class="btn" href="/product.php?id=1#comment=%3Cimg%20src%3Dx%20onerror%3Dalert(document.cookie)%3E" target="_blank" rel="noopener">
+    Open product page with XSS payload
+  </a></p>
+
+  <h2>Expected result</h2>
+  <p>A JavaScript <code>alert()</code> box pops up showing the current page's cookies (session
+  cookie value), proving arbitrary script execution in the victim's browser context. No actual
+  data is sent anywhere — this is a harmless local proof.</p>
+
+  <p><a href="/demos/index.html">&larr; Back to demo index</a></p>
+</main>
+</body>
+</html>

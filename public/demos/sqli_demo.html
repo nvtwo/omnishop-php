@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flaw 5 Demo — SQLi in ORDER BY · OmniShop</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="container page-main">
+  <h1>Flaw 5: SQL Injection in ORDER BY — Proof of Concept</h1>
+  <div class="lab-banner">Local, controlled demonstration against the lab's own SQLite database only.</div>
+
+  <h2>Vulnerable endpoint</h2>
+  <p><code>api/catalog_filter.php</code> — the <code>sort</code> query parameter is concatenated
+  directly into the SQL <code>ORDER BY</code> clause when it doesn't match one of the three
+  expected dropdown values (<code>name</code>, <code>price_asc</code>, <code>price_desc</code>).</p>
+
+  <h2>1. Baseline (normal use)</h2>
+  <p><a href="/api/catalog_filter.php?sort=price_asc" target="_blank">/api/catalog_filter.php?sort=price_asc</a></p>
+
+  <h2>2. Boolean-based expression injection</h2>
+  <p>This proves arbitrary SQL expressions are being evaluated in the ORDER BY clause (changes
+  ordering based on an injected condition, without needing a second column):</p>
+  <p><a href="/api/catalog_filter.php?sort=(CASE%20WHEN%20(1=1)%20THEN%20price%20ELSE%20name%20END)" target="_blank">
+    /api/catalog_filter.php?sort=(CASE WHEN (1=1) THEN price ELSE name END)
+  </a></p>
+  <p>Compare it with the "false" condition — the resulting order changes because a different
+  column is now used for sorting:</p>
+  <p><a href="/api/catalog_filter.php?sort=(CASE%20WHEN%20(1=2)%20THEN%20price%20ELSE%20name%20END)" target="_blank">
+    /api/catalog_filter.php?sort=(CASE WHEN (1=2) THEN price ELSE name END)
+  </a></p>
+
+  <h2>3. Error-based confirmation</h2>
+  <p>Submitting a deliberately invalid expression returns a SQL error (visible in the JSON
+  response's <code>error</code> field), confirming the input reaches the database unescaped:</p>
+  <p><a href="/api/catalog_filter.php?sort=invalid_column_xyz" target="_blank">
+    /api/catalog_filter.php?sort=invalid_column_xyz
+  </a></p>
+
+  <h2>Expected result</h2>
+  <p>The JSON response's <code>sql_debug</code> field shows the raw query with the injected
+  expression spliced directly into <code>ORDER BY</code>, and the product ordering/behavior
+  changes based on the injected SQL logic. This demonstrates SQL expression injection in a
+  controlled manner. (This PoC does not claim or demonstrate extraction of arbitrary table data
+  beyond the products table already exposed by this endpoint.)</p>
+
+  <p><a href="/demos/index.html">&larr; Back to demo index</a></p>
+</main>
+</body>
+</html>

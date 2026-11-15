@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flaw 3 Demo — Unrestricted File Upload · OmniShop</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="container page-main">
+  <h1>Flaw 3: Unrestricted File Upload — Proof of Concept</h1>
+  <div class="lab-banner">
+    Uses a harmless PHP payload that only prints a fixed confirmation string — no OS commands,
+    no reverse shell, no credential theft.
+  </div>
+
+  <h2>Vulnerable code</h2>
+  <p><code>public/merchant_upload_avatar.php</code> (server-side: no extension allow-list, no
+  magic-number/MIME check, original filename preserved, stored in the public
+  <code>/uploads/avatars/</code> directory which Apache executes PHP in).</p>
+
+  <h2>Steps</h2>
+  <ol>
+    <li>Save <a href="/demos/shell_poc.php">shell_poc.php</a> to your computer and rename it to
+      <code>shell.php</code> (right-click &rarr; Save As, or copy its contents into a new file).</li>
+    <li>Log in as the merchant at <a href="/merchant_login.php">/merchant_login.php</a>
+      (<code>merchant1</code> / <code>MerchantPass123!</code>).</li>
+    <li>Go to <a href="/merchant_upload_avatar.php">/merchant_upload_avatar.php</a>.</li>
+    <li>In the file picker, choose "All Files" (not just Images) so <code>shell.php</code> is
+      selectable, and select it. Submit the form.</li>
+    <li>The page will show the public URL of the uploaded file, e.g.
+      <code>/uploads/avatars/shell.php</code>.</li>
+    <li>Open that URL directly in your browser.</li>
+  </ol>
+
+  <h2>Expected result</h2>
+  <p>The browser displays: <code>OmniShop Flaw 3 PoC: PHP execution confirmed in public upload
+  directory.</code> — proving the uploaded ".php" file was stored in a public, script-executing
+  directory and executed by Apache/PHP, despite the upload form being intended for image
+  avatars only.</p>
+
+  <p><a href="/demos/index.html">&larr; Back to demo index</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flaw 4 Demo — Insecure CORS · OmniShop</title>
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+  pre { background: #f1f5f9; padding: 12px; border-radius: 8px; overflow-x: auto; }
+  .banner { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; padding: 10px 16px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>Flaw 4: Insecure CORS — Proof of Concept</h1>
+<div class="banner">
+  IMPORTANT: this file must be opened from a DIFFERENT origin than OmniShop itself (different
+  host or port), otherwise the request is same-origin and does not demonstrate the CORS flaw.
+  See README.md "Flaw 4 demonstration steps" for exact instructions (e.g. serving this file with
+  <code>python -m http.server 9000</code> while OmniShop runs on port 8000).
+</div>
+
+<p>Target API (edit if your OmniShop instance runs on a different origin):</p>
+<pre id="targetDisplay">http://127.0.0.1:8081/api/merchant_sales.php</pre>
+
+<button onclick="runDemo()">Fetch merchant sales cross-origin (with credentials)</button>
+
+<h2>Result</h2>
+<pre id="result">(not run yet)</pre>
+
+<script>
+  const TARGET = 'http://127.0.0.1:8081/api/merchant_sales.php';
+
+  function runDemo() {
+    document.getElementById('result').textContent = 'Fetching...';
+    fetch(TARGET, { credentials: 'include' })
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+      })
+      .catch(err => {
+        document.getElementById('result').textContent = 'Request failed (likely blocked by CORS, or OmniShop is not running at ' + TARGET + '): ' + err;
+      });
+  }
+</script>
+
+<h2>Expected result</h2>
+<p>If a merchant is logged into OmniShop in the SAME browser (so the session cookie is sent),
+this page — running on a completely different origin — can read the full authenticated JSON
+response (orders list and dummy bank details), because the API reflects this page's Origin
+header back in <code>Access-Control-Allow-Origin</code> and sets
+<code>Access-Control-Allow-Credentials: true</code>.</p>
+
+<p><a href="http://localhost:8000/demos/index.html">&larr; Back to demo index (on main app origin)</a></p>
+</body>
+</html>

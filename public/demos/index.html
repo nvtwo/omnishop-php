@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vulnerability Demos · OmniShop</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<main class="container page-main">
+  <h1>OmniShop Vulnerability Demonstrations</h1>
+  <div class="lab-banner">
+    These pages are for the authorized Secure Programming / System Exploitation assignment only.
+    Full step-by-step instructions and expected results are in the project README.md.
+  </div>
+  <table>
+    <thead><tr><th>Flaw</th><th>Demo</th></tr></thead>
+    <tbody>
+      <tr><td>Flaw 1 — DOM XSS</td><td><a href="/demos/xss_demo.html">xss_demo.html</a></td></tr>
+      <tr><td>Flaw 2 — IDOR</td><td>See README.md Flaw 2 (uses /orders.php and /invoice.php directly)</td></tr>
+      <tr><td>Flaw 3 — Unrestricted File Upload</td><td><a href="/demos/upload_demo.html">upload_demo.html</a> + <a href="/demos/shell_poc.php">shell_poc.php</a> (sample payload file)</td></tr>
+      <tr><td>Flaw 4 — Insecure CORS</td><td><a href="/demos/cors_poc.html">cors_poc.html</a> (must be served from a different origin — see README)</td></tr>
+      <tr><td>Flaw 5 — SQL Injection in ORDER BY</td><td><a href="/demos/sqli_demo.html">sqli_demo.html</a></td></tr>
+      <tr><td>Flaw 6 — CSRF</td><td><a href="/demos/csrf_poc.html">csrf_poc.html</a></td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

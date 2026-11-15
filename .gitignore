@@ -1,0 +1,20 @@
+database/omnishop.sqlite
+public/uploads/avatars/*
+!public/uploads/avatars/.gitkeep
+
+# Local database
+database/omnishop.sqlite
+database/omnishop.sqlite-shm
+database/omnishop.sqlite-wal
+
+# Generated uploaded files
+public/uploads/avatars/*
+!public/uploads/avatars/.gitkeep
+
+# Editor settings
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

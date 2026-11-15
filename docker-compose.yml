@@ -1,0 +1,11 @@
+services:
+  omnishop:
+    build: .
+    container_name: omnishop
+    ports:
+      - "8000:80"
+    volumes:
+      # Mount these so the seeded DB and any uploaded avatars persist
+      # across container restarts during the assignment.
+      - ./database:/var/www/html/database
+      - ./public/uploads:/var/www/html/public/uploads
