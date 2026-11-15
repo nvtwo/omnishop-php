@@ -1,0 +1,16 @@
+
+{
+  "name": "OmniShop PHP Environment",
+  "image": "mcr.microsoft.com/devcontainers/php:8.4-bookworm",
+  "forwardPorts": [8081, 9000],
+  "portsAttributes": {
+    "8081": {
+      "label": "OmniShop Website",
+      "onAutoForward": "notify"
+    },
+    "9000": {
+      "label": "PoC Demonstration",
+      "onAutoForward": "notify"
+    }
+  }
+}
