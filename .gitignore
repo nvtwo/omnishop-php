@@ -18,3 +18,7 @@ public/uploads/avatars/*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Uploaded avatar images (runtime data)
+storage/avatars/*
+!storage/avatars/.gitkeep
