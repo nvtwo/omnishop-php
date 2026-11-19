@@ -1,7 +1,3 @@
-database/omnishop.sqlite
-public/uploads/avatars/*
-!public/uploads/avatars/.gitkeep
-
 # Local database
 database/omnishop.sqlite
 database/omnishop.sqlite-shm
