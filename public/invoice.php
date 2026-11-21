@@ -26,13 +26,13 @@ $db = get_db();
 // VULNERABLE QUERY: no "AND user_id = ?" ownership clause.
 $stmt = $db->prepare('SELECT orders.*, users.username, users.full_name, users.email, users.address
                        FROM orders JOIN users ON users.id = orders.user_id
-                       WHERE orders.id = ? AND orders.user_id');
-$stmt->execute([$orderId, $userId]);
+                       WHERE orders.id = ?');
+$stmt->execute([$orderId]);
 $order = $stmt->fetch();
 
 if (!$order) {
     http_response_code(404);
-    echo 'Invoice not found.';
+    echo 'Order not found.';
     exit;
 }
 
