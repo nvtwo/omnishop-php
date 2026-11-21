@@ -34,40 +34,112 @@ $pageTitle = 'Upload Avatar';
 $message = null;
 $messageType = 'info';
 
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['avatar'])) {
     $file = $_FILES['avatar'];
 
-    if ($file['error'] !== UPLOAD_ERR_OK) {
-        $message = 'Upload failed (error code ' . $file['error'] . ').';
-        $messageType = 'error';
-    } else {
-        // ---- VULNERABLE UPLOAD HANDLING START ----
-        // INTENTIONALLY MISSING: server-side extension allow-list check.
-        // INTENTIONALLY MISSING: magic-number / MIME-type validation
-        //   (e.g. finfo_file(), getimagesize()).
-        // INTENTIONALLY PRESERVES the original filename instead of
-        //   generating a random/safe name.
-        $originalName = basename($file['name']);
-        $destination = UPLOAD_DIR . '/' . $originalName;
+    $maxSize = 2 * 1024 * 1024; // 2 MB
 
-        if (!is_dir(UPLOAD_DIR)) {
-            mkdir(UPLOAD_DIR, 0755, true);
+    $allowedTypes = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png'
+    ];
+
+    try {
+        // 1. Check upload error
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('File upload failed.');
         }
 
-        if (move_uploaded_file($file['tmp_name'], $destination)) {
-            $publicUrl = UPLOAD_URL_BASE . '/' . rawurlencode($originalName);
+        // 2. Check file size
+        if ($file['size'] <= 0 || $file['size'] > $maxSize) {
+            throw new RuntimeException(
+                'File must be smaller than 2 MB.'
+            );
+        }
 
-            $stmt = get_db()->prepare('UPDATE users SET avatar_path = ? WHERE id = ?');
+        // 3. Check original extension
+        $extension = strtolower(
+            pathinfo($file['name'], PATHINFO_EXTENSION)
+        );
+
+        if (!in_array($extension, ['jpg', 'jpeg', 'png'], true)) {
+            throw new RuntimeException(
+                'Only JPG, JPEG and PNG files are allowed.'
+            );
+        }
+
+        // 4. Verify this is a real uploaded file
+        if (!is_uploaded_file($file['tmp_name'])) {
+            throw new RuntimeException('Invalid uploaded file.');
+        }
+
+        // 5. Detect actual MIME type
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($file['tmp_name']);
+
+        if (!isset($allowedTypes[$mimeType])) {
+            throw new RuntimeException(
+                'Invalid image format.'
+            );
+        }
+
+        // 6. Verify image structure
+        $imageInfo = @getimagesize($file['tmp_name']);
+
+        if ($imageInfo === false ||
+            $imageInfo['mime'] !== $mimeType) {
+            throw new RuntimeException(
+                'File is not a valid image.'
+            );
+        }
+
+        // 7. Generate unpredictable filename
+        $safeFilename = bin2hex(random_bytes(16))
+            . '.' . $allowedTypes[$mimeType];
+
+        // 8. Store outside public directory
+        $storageDir = dirname(__DIR__) . '/storage/avatars';
+
+        if (!is_dir($storageDir) &&
+            !mkdir($storageDir, 0750, true) &&
+            !is_dir($storageDir)) {
+            throw new RuntimeException(
+                'Unable to create avatar storage.'
+            );
+        }
+
+        $destination = $storageDir . '/' . $safeFilename;
+
+        if (!move_uploaded_file($file['tmp_name'], $destination)) {
+            throw new RuntimeException(
+                'Unable to save uploaded image.'
+            );
+        }
+
+        // 9. Store controlled image URL in database
+        $publicUrl = '/avatar_image.php?file='
+            . rawurlencode($safeFilename);
+
+        $stmt = get_db()->prepare(
+            'UPDATE users SET avatar_path = ? WHERE id = ?'
+        );
+
+        try {
             $stmt->execute([$publicUrl, $__user['id']]);
-            $__user['avatar_path'] = $publicUrl;
-
-            $message = 'Avatar uploaded successfully. Public URL: ' . $publicUrl;
-            $messageType = 'success';
-        } else {
-            $message = 'Failed to move uploaded file.';
-            $messageType = 'error';
+        } catch (Throwable $e) {
+            @unlink($destination);
+            throw $e;
         }
-        // ---- VULNERABLE UPLOAD HANDLING END ----
+
+        $__user['avatar_path'] = $publicUrl;
+
+        $message = 'Avatar uploaded successfully.';
+        $messageType = 'success';
+
+    } catch (RuntimeException $e) {
+        $message = $e->getMessage();
+        $messageType = 'error';
     }
 }
 
@@ -76,9 +148,9 @@ require __DIR__ . '/../includes/header.php';
 
 <h1>Merchant Avatar Upload</h1>
 <div class="lab-banner">
-  Lab: Flaw 3 – Unrestricted File Upload. Client-side validation only checks the extension;
-  the server intentionally skips server-side content validation and stores files publicly
-  with their original filename.
+  Lab: Flaw 3 – Secured File Upload.
+  Uploaded avatars are validated on the server and stored
+  outside the public web directory.
 </div>
 
 <?php if ($message): ?>
