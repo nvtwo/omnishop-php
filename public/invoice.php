@@ -1,32 +1,24 @@
+
 <?php
 /**
- * =====================================================================
- *  INTENTIONALLY VULNERABLE — Flaw 2: Insecure Direct Object Reference
- * =====================================================================
- * This endpoint requires the user to be AUTHENTICATED (require_login()),
- * but it intentionally does NOT verify that the logged-in user actually
- * owns the requested order_id. Any logged-in customer can view any
- * other customer's invoice simply by changing the order_id in the URL.
- *
- * DO NOT "fix" this as part of ordinary maintenance — it is the
- * assigned vulnerability for this lab. See README.md Flaw 2 for the
- * approved secure fix (documentation only).
- * =====================================================================
+ * Secure implementation — Flaw 2: IDOR
+ * Only the authenticated user can access their own invoice.
  */
 
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-$__user = require_login(); // checks authentication ONLY — ownership check intentionally omitted
+$__user = require_login();
 
 $orderId = (int)($_GET['order_id'] ?? 0);
+$userId = $__user['id'];
 
 $db = get_db();
 
-// VULNERABLE QUERY: no "AND user_id = ?" ownership clause.
+// Secure query: verifies ownership using the authenticated user ID.
 $stmt = $db->prepare('SELECT orders.*, users.username, users.full_name, users.email, users.address
                        FROM orders JOIN users ON users.id = orders.user_id
-                       WHERE orders.id = ? AND orders.user_id');
+                       WHERE orders.id = ? AND orders.user_id = ?');
 $stmt->execute([$orderId, $userId]);
 $order = $stmt->fetch();
 
