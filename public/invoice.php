@@ -56,8 +56,9 @@ if ($downloadAsFile) {
 <body>
 <div class="invoice-box">
   <div class="no-print lab-banner">
-    This invoice is shown to the currently logged-in user (<?= h($__user['username']) ?>) WITHOUT verifying
-    they own order #<?= (int)$order['id'] ?>. Lab: Flaw 2 – Insecure Direct Object Reference.
+    This invoice is accessible only to its authenticated owner
+    (<?= h($__user['username']) ?>).
+    Lab: Flaw 2 – Insecure Direct Object Reference (Secure Implementation).
   </div>
 
   <div class="invoice-header">
