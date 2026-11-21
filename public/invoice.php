@@ -1,4 +1,3 @@
-
 <?php
 /**
  * Secure implementation — Flaw 2: IDOR
