@@ -26,8 +26,8 @@ $db = get_db();
 // VULNERABLE QUERY: no "AND user_id = ?" ownership clause.
 $stmt = $db->prepare('SELECT orders.*, users.username, users.full_name, users.email, users.address
                        FROM orders JOIN users ON users.id = orders.user_id
-                       WHERE orders.id = ?');
-$stmt->execute([$orderId]);
+                       WHERE orders.id = ? AND orders.user_id');
+$stmt->execute([$orderId, $userId]);
 $order = $stmt->fetch();
 
 if (!$order) {
