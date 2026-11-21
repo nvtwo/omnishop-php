@@ -32,7 +32,7 @@ $order = $stmt->fetch();
 
 if (!$order) {
     http_response_code(404);
-    echo 'Order not found.';
+    echo 'Invoice not found.';
     exit;
 }
 
