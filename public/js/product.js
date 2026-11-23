@@ -24,13 +24,15 @@ function renderCommentFromHash() {
   const match = hash.match(/comment=(.*)$/);
 
   if (match) {
-    const userControlledValue = match[1];
-    // VULNERABLE SINK: untrusted data written via innerHTML with no
-    // escaping/sanitization.
-    preview.innerHTML = '<strong>Preview:</strong> ' + userControlledValue;
-  } else {
-    preview.textContent = 'No comment preview yet.';
-  }
+        const userControlledValue = match[1];
+
+        // VULNERABLE CODE
+        preview.innerHTML =
+            '<strong>Preview:</strong> ' + userControlledValue;
+
+    } else {
+        preview.textContent = 'No comment preview yet.';
+    }
 }
 
 window.addEventListener('DOMContentLoaded', renderCommentFromHash);
