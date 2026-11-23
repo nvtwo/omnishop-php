@@ -23,16 +23,23 @@ function renderCommentFromHash() {
   const hash = decodeURIComponent(window.location.hash.replace(/^#/, ''));
   const match = hash.match(/comment=(.*)$/);
 
-  if (match) {
-        const userControlledValue = match[1];
+  
+if (match) {
+    const userControlledValue = match[1];
 
-        // VULNERABLE CODE
-        preview.innerHTML =
-            '<strong>Preview:</strong> ' + userControlledValue;
+    preview.replaceChildren();
 
-    } else {
-        preview.textContent = 'No comment preview yet.';
-    }
+    const label = document.createElement('strong');
+    label.textContent = 'Preview:';
+
+    const comment = document.createTextNode(
+        ' ' + userControlledValue
+    );
+
+    preview.appendChild(label);
+    preview.appendChild(comment);
+}
+
 }
 
 window.addEventListener('DOMContentLoaded', renderCommentFromHash);
