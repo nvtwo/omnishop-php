@@ -28,11 +28,27 @@ require_once __DIR__ . '/../includes/auth.php';
 $__user = require_role('merchant');
 $pageTitle = 'Bank Account Settings';
 
+// Generate a CSRF token for the authenticated merchant's session.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $db = get_db();
 $message = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // ---- VULNERABLE: NO CSRF TOKEN CHECK, NO ORIGIN CHECK ----
+
+    // Validate CSRF token before processing the request.
+    if (
+        !isset($_POST['csrf_token']) ||
+        !is_string($_POST['csrf_token']) ||
+        !isset($_SESSION['csrf_token']) ||
+        !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+    ) {
+        http_response_code(403);
+        exit('Invalid CSRF token. Request rejected.');
+    }
+
     $bankName = trim($_POST['bank_name'] ?? '');
     $accountName = trim($_POST['bank_account_name'] ?? '');
     $accountNumber = trim($_POST['bank_account_number'] ?? '');
@@ -68,6 +84,8 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="form-card">
   <form method="post" action="/merchant_settings.php">
+    <input type="hidden" name="csrf_token"
+       value="<?= h($_SESSION['csrf_token']) ?>">
     <div class="form-group">
       <label for="bank_name">Bank name</label>
       <input type="text" id="bank_name" name="bank_name" value="<?= h($details['bank_name'] ?? '') ?>">
