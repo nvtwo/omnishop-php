@@ -28,20 +28,57 @@
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/auth.php';
 
-// ---- VULNERABLE CORS HEADERS START ----
-if (isset($_SERVER['HTTP_ORIGIN'])) {
-    header('Access-Control-Allow-Origin: ' . $_SERVER['HTTP_ORIGIN']); // reflects ANY origin
+// ---- SECURE CORS CONFIGURATION START ----
+// Explicit list of trusted frontend origins
+$allowedOrigins = [
+    'https://literate-invention-vpr4qwv7qvxq245r-8081.app.github.dev'
+];
+
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+
+// Check whether the request origin is trusted
+$originAllowed = in_array($origin, $allowedOrigins, true);
+
+// Reject requests from untrusted origins
+if ($origin !== '' && !$originAllowed) {
+    http_response_code(403);
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'error' => 'Origin not allowed.'
+    ]);
+    exit;
+}
+
+// Send CORS headers only to trusted origins
+if ($originAllowed) {
+    header('Access-Control-Allow-Origin: ' . $origin);
     header('Access-Control-Allow-Credentials: true');
     header('Vary: Origin');
 }
+
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
-// ---- VULNERABLE CORS HEADERS END ----
 
+// Handle preflight requests
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
+
+// Allow GET requests only
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    http_response_code(405);
+    header('Allow: GET, OPTIONS');
+    header('Content-Type: application/json');
+    echo json_encode([
+        'success' => false,
+        'error' => 'Method not allowed.'
+    ]);
+    exit;
+}
+
+// ---- SECURE CORS CONFIGURATION END ----
 
 header('Content-Type: application/json');
 
