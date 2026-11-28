@@ -1,20 +1,13 @@
 <?php
 /**
  * =====================================================================
- *  INTENTIONALLY VULNERABLE ENDPOINT — Flaw 5: SQL Injection in ORDER BY
+ * SECURE VERSION — Flaw 5: SQL Injection in ORDER BY Clause
  * =====================================================================
  * GET /api/catalog_filter.php?category=...&search=...&sort=...
  *
- * The `category` and `search` inputs ARE parameterized (safe).
- * The `sort` input is INTENTIONALLY concatenated directly into the SQL
- * ORDER BY clause with no parameterization and no allow-list validation.
- * This mirrors a common real-world mistake: developers assume sort
- * parameters are "just UI options" and skip input validation, because
- * placeholders cannot be used for identifiers/expressions in ORDER BY.
- *
- * DO NOT "fix" this file as part of ordinary maintenance — it is the
- * assigned vulnerability for this lab. See README.md Flaw 5 for the
- * approved secure fix (documentation only).
+ * Category and search use parameterized queries.
+ * Sort values are validated against a strict allowlist.
+ * User input is never directly concatenated into ORDER BY.
  * =====================================================================
  */
 
@@ -26,64 +19,78 @@ $db = get_db();
 
 $category = $_GET['category'] ?? '';
 $search = $_GET['search'] ?? '';
-$sort = $_GET['sort'] ?? 'name'; // e.g. "price_asc", "price_desc", "name"
-                                 // VULNERABLE: also accepts raw SQL expressions, see demos/sqli_demo.html
+$sort = $_GET['sort'] ?? 'name';
+
+// ---- SECURE SORT HANDLING START ----
+
+// Only these predefined sorting options are permitted.
+$allowedSort = [
+    'price_asc'  => 'price ASC',
+    'price_desc' => 'price DESC',
+    'name'       => 'name ASC'
+];
+
+// Reject any sorting value that is not in the allowlist.
+if (!is_string($sort) || !array_key_exists($sort, $allowedSort)) {
+    http_response_code(400);
+
+    echo json_encode([
+        'success' => false,
+        'error' => 'Invalid sorting parameter.'
+    ]);
+
+    exit;
+}
+
+// Use the corresponding predefined SQL expression.
+$orderBy = $allowedSort[$sort];
+
+// ---- SECURE SORT HANDLING END ----
 
 $where = [];
 $params = [];
 
+// Category filtering
 if ($category !== '' && $category !== 'all') {
     $where[] = 'category = ?';
     $params[] = $category;
 }
+
+// Product name searching
 if ($search !== '') {
     $where[] = 'name LIKE ?';
     $params[] = '%' . $search . '%';
 }
 
-$sql = 'SELECT id, name, description, price, category, image FROM products';
+// Construct SQL query
+$sql = 'SELECT id, name, description, price, category, image
+        FROM products';
+
 if ($where) {
     $sql .= ' WHERE ' . implode(' AND ', $where);
 }
 
-// ---- VULNERABLE SORT HANDLING START ----
-// A short allow-list exists for the normal UI dropdown values, but anything
-// that does not match falls through and is concatenated directly into the
-// query, unsanitized. This is the intentional SQL injection point.
-switch ($sort) {
-    case 'price_asc':
-        $orderBy = 'price ASC';
-        break;
-    case 'price_desc':
-        $orderBy = 'price DESC';
-        break;
-    case 'name':
-        $orderBy = 'name ASC';
-        break;
-    default:
-        // INTENTIONALLY VULNERABLE: raw user input concatenated into SQL.
-        $orderBy = $sort;
-        break;
-}
-
+// Append only the predefined ORDER BY expression.
 $sql .= ' ORDER BY ' . $orderBy;
-// ---- VULNERABLE SORT HANDLING END ----
 
 try {
     $stmt = $db->prepare($sql);
     $stmt->execute($params);
+
     $products = $stmt->fetchAll();
+
     echo json_encode([
         'success' => true,
-        'sql_debug' => $sql, // exposed intentionally for lab visibility into the injected query
         'count' => count($products),
-        'products' => $products,
+        'products' => $products
     ]);
+
 } catch (PDOException $e) {
-    http_response_code(400);
+
+    http_response_code(500);
+
     echo json_encode([
         'success' => false,
-        'sql_debug' => $sql,
-        'error' => $e->getMessage(),
+        'error' => 'Unable to retrieve products.'
     ]);
 }
