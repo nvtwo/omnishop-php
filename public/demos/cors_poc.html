@@ -19,7 +19,9 @@
 </div>
 
 <p>Target API (edit if your OmniShop instance runs on a different origin):</p>
-<pre id="targetDisplay">http://127.0.0.1:8081/api/merchant_sales.php</pre>
+<pre id="targetDisplay">https://literate-invention-vpr4gwv7qvxq245r-8081.app.github.dev/api/merchant_sales.php</pre>
+
+<!-- http://127.0.0.1:8081/api/merchant_sales.php -->
 
 <button onclick="runDemo()">Fetch merchant sales cross-origin (with credentials)</button>
 
@@ -27,7 +29,7 @@
 <pre id="result">(not run yet)</pre>
 
 <script>
-  const TARGET = 'http://127.0.0.1:8081/api/merchant_sales.php';
+  const TARGET = "https://literate-invention-vpr4gwv7qvxq245r-8081.app.github.dev/api/merchant_sales.php";
 
   function runDemo() {
     document.getElementById('result').textContent = 'Fetching...';
@@ -42,13 +44,19 @@
   }
 </script>
 
-<h2>Expected result</h2>
-<p>If a merchant is logged into OmniShop in the SAME browser (so the session cookie is sent),
-this page — running on a completely different origin — can read the full authenticated JSON
-response (orders list and dummy bank details), because the API reflects this page's Origin
-header back in <code>Access-Control-Allow-Origin</code> and sets
-<code>Access-Control-Allow-Credentials: true</code>.</p>
+<h2>Expected result (Secure Version)</h2>
 
-<p><a href="http://localhost:8000/demos/index.html">&larr; Back to demo index (on main app origin)</a></p>
+<p>
+If the request originates from an untrusted origin, the API should reject
+the request with HTTP 403 Forbidden. The browser should prevent the
+cross-origin page from reading the API response.
+</p>
+
+<p>
+The PoC should display "Failed to fetch", while the Network tab should
+show the request was rejected with HTTP 403.
+</p>
+
+<p><a href="https://literate-invention-vpr4gwv7qvxq245r-8081.app.github.dev/demos/index.html">&larr; Back to demo index (on main app origin)</a></p>
 </body>
 </html>
