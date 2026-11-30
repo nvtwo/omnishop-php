@@ -1,24 +1,17 @@
 <?php
 /**
  * =====================================================================
- *  INTENTIONALLY VULNERABLE — Flaw 6: Cross-Site Request Forgery (CSRF)
+ * SECURE VERSION — Flaw 6: Cross-Site Request Forgery (CSRF)
  * =====================================================================
- * This authenticated POST endpoint updates the logged-in merchant's
- * dummy bank account details based solely on the PHP session cookie.
- * It intentionally:
- *   - includes NO CSRF token in the form or verification on submit,
- *   - performs NO Origin/Referer header validation,
- *   - relies entirely on the browser automatically attaching the
- *     session cookie to cross-site requests.
+ * This authenticated POST endpoint protects merchant bank details
+ * using session-based CSRF token validation.
  *
- * A malicious external page can therefore auto-submit a hidden form to
- * this endpoint, and if a merchant with an active OmniShop session
- * visits that page, their bank details are silently changed.
- *
- * DO NOT "fix" this as part of ordinary maintenance — it is the
- * assigned vulnerability for this lab. See README.md Flaw 6 for the
- * approved secure fix (documentation only) and public/demos/csrf_poc.html
- * for the harmless local proof-of-concept page.
+ * It:
+ *   - generates a cryptographically secure CSRF token,
+ *   - stores the token in the authenticated user's session,
+ *   - includes the token as a hidden form input,
+ *   - validates submitted tokens using hash_equals(),
+ *   - rejects requests with missing or invalid tokens using HTTP 403.
  * =====================================================================
  */
 
@@ -76,8 +69,8 @@ require __DIR__ . '/../includes/header.php';
 
 <h1>Bank Account Settings</h1>
 <div class="lab-banner">
-  Lab: Flaw 6 – CSRF. This form submits to an authenticated POST endpoint with no CSRF
-  token and no Origin/Referer validation, relying only on the session cookie.
+  Lab: Flaw 6 – CSRF Protection. This form uses a session-based CSRF token
+to validate POST requests and reject unauthorized submissions.
 </div>
 
 <?php if ($message): ?><div class="alert alert-success"><?= h($message) ?></div><?php endif; ?>
