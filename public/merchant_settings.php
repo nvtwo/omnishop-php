@@ -1,24 +1,17 @@
 <?php
 /**
  * =====================================================================
- *  INTENTIONALLY VULNERABLE — Flaw 6: Cross-Site Request Forgery (CSRF)
+ * SECURE VERSION — Flaw 6: Cross-Site Request Forgery (CSRF)
  * =====================================================================
- * This authenticated POST endpoint updates the logged-in merchant's
- * dummy bank account details based solely on the PHP session cookie.
- * It intentionally:
- *   - includes NO CSRF token in the form or verification on submit,
- *   - performs NO Origin/Referer header validation,
- *   - relies entirely on the browser automatically attaching the
- *     session cookie to cross-site requests.
+ * This authenticated POST endpoint protects merchant bank details
+ * using session-based CSRF token validation.
  *
- * A malicious external page can therefore auto-submit a hidden form to
- * this endpoint, and if a merchant with an active OmniShop session
- * visits that page, their bank details are silently changed.
- *
- * DO NOT "fix" this as part of ordinary maintenance — it is the
- * assigned vulnerability for this lab. See README.md Flaw 6 for the
- * approved secure fix (documentation only) and public/demos/csrf_poc.html
- * for the harmless local proof-of-concept page.
+ * It:
+ *   - generates a cryptographically secure CSRF token,
+ *   - stores the token in the authenticated user's session,
+ *   - includes the token as a hidden form input,
+ *   - validates submitted tokens using hash_equals(),
+ *   - rejects requests with missing or invalid tokens using HTTP 403.
  * =====================================================================
  */
 
@@ -28,11 +21,27 @@ require_once __DIR__ . '/../includes/auth.php';
 $__user = require_role('merchant');
 $pageTitle = 'Bank Account Settings';
 
+// Generate a CSRF token for the authenticated merchant's session.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $db = get_db();
 $message = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // ---- VULNERABLE: NO CSRF TOKEN CHECK, NO ORIGIN CHECK ----
+
+    // Validate CSRF token before processing the request.
+    if (
+        !isset($_POST['csrf_token']) ||
+        !is_string($_POST['csrf_token']) ||
+        !isset($_SESSION['csrf_token']) ||
+        !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
+    ) {
+        http_response_code(403);
+        exit('Invalid CSRF token. Request rejected.');
+    }
+
     $bankName = trim($_POST['bank_name'] ?? '');
     $accountName = trim($_POST['bank_account_name'] ?? '');
     $accountNumber = trim($_POST['bank_account_number'] ?? '');
@@ -60,14 +69,16 @@ require __DIR__ . '/../includes/header.php';
 
 <h1>Bank Account Settings</h1>
 <div class="lab-banner">
-  Lab: Flaw 6 – CSRF. This form submits to an authenticated POST endpoint with no CSRF
-  token and no Origin/Referer validation, relying only on the session cookie.
+  Lab: Flaw 6 – CSRF Protection. This form uses a session-based CSRF token
+to validate POST requests and reject unauthorized submissions.
 </div>
 
 <?php if ($message): ?><div class="alert alert-success"><?= h($message) ?></div><?php endif; ?>
 
 <div class="form-card">
   <form method="post" action="/merchant_settings.php">
+    <input type="hidden" name="csrf_token"
+       value="<?= h($_SESSION['csrf_token']) ?>">
     <div class="form-group">
       <label for="bank_name">Bank name</label>
       <input type="text" id="bank_name" name="bank_name" value="<?= h($details['bank_name'] ?? '') ?>">
